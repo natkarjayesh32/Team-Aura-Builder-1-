@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🌿  FOCUS FORAGE— AI Study Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #08111f;
+    --surface: #0e1c2f;
+    --surface2: #152337;
+    --border: #1d3050;
+    --accent: #3ddc84;
+    --accent2: #4da6ff;
+    --accent3: #f5a623;
+    --danger: #ff5668;
+    --text: #ddeeff;
+    --muted: #5a7a9a;
+    --font-d: 'Syne', sans-serif;
+    --font-b: 'DM Sans', sans-serif;
+    --sidebar: 230px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font-b);display:flex;min-height:100vh;overflow-x:hidden;}
+  ::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:var(--bg);} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+  /* ── SIDEBAR ── */
+  #sidebar{width:var(--sidebar);background:var(--surface);border-right:1px solid var(--border);height:100vh;position:fixed;left:0;top:0;display:flex;flex-direction:column;z-index:100;}
+  .logo-wrap{padding:28px 22px 20px;border-bottom:1px solid var(--border);}
+  .logo{font-family:var(--font-d);font-size:22px;font-weight:800;color:var(--accent);display:flex;align-items:center;gap:8px;}
+  .logo-tagline{font-size:9px;color:var(--muted);letter-spacing:2.5px;text-transform:uppercase;margin-top:3px;}
+  nav{padding:14px 10px;flex:1;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--muted);margin-bottom:2px;transition:.2s;border:1px solid transparent;position:relative;}
+  .nav-item:hover{background:var(--surface2);color:var(--text);}
+  .nav-item.active{background:rgba(61,220,132,.12);color:var(--accent);border-color:rgba(61,220,132,.2);}
+  .nav-item svg{flex-shrink:0;}
+  .nbadge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;padding:1px 7px;border-radius:20px;font-weight:700;}
+  .streak-box{margin:10px;padding:16px;background:linear-gradient(135deg,rgba(245,166,35,.12),rgba(245,166,35,.04));border:1px solid rgba(245,166,35,.25);border-radius:14px;}
+  .streak-num{font-family:var(--font-d);font-size:32px;font-weight:800;color:var(--accent3);line-height:1;}
+  .streak-lbl{font-size:11px;color:var(--muted);margin-top:2px;}
+
+  /* ── MAIN ── */
+  #main{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+  .topbar{padding:18px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);}
+  .page-title{font-family:var(--font-d);font-size:19px;font-weight:800;}
+  .topbar-right{display:flex;align-items:center;gap:14px;}
+  .topbar-date{font-size:12px;color:var(--muted);}
+  .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#08111f;}
+  .content{padding:28px 32px;flex:1;}
+
+  /* ── PAGES ── */
+  .page{display:none;animation:fadeIn .3s ease;}
+  .page.active{display:block;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ── CARDS ── */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;}
+  .card-title{font-family:var(--font-d);font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;}
+
+  /* ── STAT GRID ── */
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden;}
+  .stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+  .sc-g::after{background:var(--accent);} .sc-b::after{background:var(--accent2);} .sc-y::after{background:var(--accent3);} .sc-r::after{background:var(--danger);}
+  .stat-val{font-family:var(--font-d);font-size:34px;font-weight:800;line-height:1;margin-bottom:4px;}
+  .stat-lbl{font-size:12px;color:var(--muted);}
+  .stat-ico{position:absolute;right:16px;top:16px;opacity:.08;font-size:40px;}
+
+  /* ── GRID HELPERS ── */
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+
+  /* ── TASK ITEM ── */
+  .task-item{display:flex;align-items:center;gap:12px;padding:13px 14px;background:var(--surface2);border-radius:11px;margin-bottom:8px;border:1px solid var(--border);transition:.2s;cursor:pointer;}
+  .task-item:hover{border-color:rgba(61,220,132,.35);transform:translateX(2px);}
+  .t-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+  .t-info{flex:1;}
+  .t-name{font-size:14px;font-weight:500;margin-bottom:2px;}
+  .t-meta{font-size:11px;color:var(--muted);}
+  .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:600;background:rgba(61,220,132,.1);color:var(--accent);margin-right:3px;}
+  .t-dead{font-size:12px;font-weight:700;}
+
+  /* ── BUTTONS ── */
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:10px;border:none;cursor:pointer;font-family:var(--font-b);font-size:13px;font-weight:600;transition:.2s;}
+  .btn-p{background:var(--accent);color:#08111f;} .btn-p:hover{background:#2ec870;transform:translateY(-1px);}
+  .btn-g{background:transparent;color:var(--muted);border:1px solid var(--border);} .btn-g:hover{border-color:var(--accent);color:var(--accent);}
+  .btn-d{background:rgba(255,86,104,.12);color:var(--danger);border:1px solid rgba(255,86,104,.25);}
+  .btn-a{background:rgba(77,166,255,.12);color:var(--accent2);border:1px solid rgba(77,166,255,.25);}
+  .btn.active-filter{background:var(--accent);color:#08111f;}
+
+  /* ── INPUTS ── */
+  .inp{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:var(--font-b);font-size:14px;width:100%;outline:none;transition:.2s;}
+  .inp:focus{border-color:var(--accent);}
+  .lbl{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;display:block;text-transform:uppercase;letter-spacing:.5px;}
+  .field{margin-bottom:16px;}
+  select.inp{cursor:pointer;appearance:none;}
+  textarea.inp{resize:vertical;}
+
+  /* ── PROGRESS ── */
+  .prog-bar{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+  .prog-fill{height:100%;border-radius:3px;transition:width .6s ease;}
+
+  /* ── MODAL ── */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:300;display:none;align-items:center;justify-content:center;backdrop-filter:blur(5px);}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;width:480px;max-height:80vh;overflow-y:auto;animation:fadeIn .25s ease;}
+  .modal-title{font-family:var(--font-d);font-size:18px;font-weight:800;margin-bottom:22px;}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+
+  /* ── CHART ── */
+  .chart-wrap{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:10px;}
+  .chart-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;}
+  .chart-bar-el{width:100%;border-radius:4px 4px 0 0;transition:height .6s ease;min-height:3px;}
+  .chart-col-lbl{font-size:10px;color:var(--muted);}
+  .chart-val{font-size:9px;color:var(--accent);}
+
+  /* ── SCHEDULE BLOCK ── */
+  .sched-block{padding:11px 14px;border-radius:10px;margin-bottom:7px;border-left:3px solid;transition:.2s;}
+  .sched-block:hover{transform:translateX(3px);}
+  .sched-time{font-size:11px;color:var(--muted);margin-bottom:2px;}
+  .sched-act{font-size:14px;font-weight:500;}
+  .sched-subj{font-size:11px;margin-top:3px;opacity:.75;}
+
+  /* ── NOTIF ── */
+  .notif-item{display:flex;gap:12px;padding:13px 14px;border-radius:11px;margin-bottom:8px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;transition:.2s;}
+  .notif-item:hover{border-color:var(--accent2);}
+  .notif-item.unread{border-color:rgba(77,166,255,.35);background:rgba(77,166,255,.04);}
+  .notif-dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);flex-shrink:0;margin-top:5px;}
+
+  /* ── TIMER ── */
+  .timer-disp{font-family:var(--font-d);font-size:60px;font-weight:800;text-align:center;line-height:1;letter-spacing:-3px;transition:color .3s;}
+  .timer-sub{text-align:center;color:var(--muted);font-size:13px;margin-top:8px;}
+
+  /* ── CHAT ── */
+  .chat-area{display:flex;flex-direction:column;gap:12px;max-height:340px;overflow-y:auto;padding:4px;margin-bottom:16px;}
+  .msg-u{align-self:flex-end;background:rgba(61,220,132,.13);border:1px solid rgba(61,220,132,.25);padding:10px 14px;border-radius:14px 14px 4px 14px;max-width:82%;font-size:13.5px;line-height:1.6;}
+  .msg-ai{align-self:flex-start;background:var(--surface2);border:1px solid var(--border);padding:10px 14px;border-radius:14px 14px 14px 4px;max-width:86%;font-size:13.5px;line-height:1.7;}
+  .ai-tag{font-size:10px;color:var(--accent);font-weight:700;margin-bottom:5px;}
+  .dots span{animation:blink 1.4s infinite;display:inline-block;}
+  .dots span:nth-child(2){animation-delay:.2s;} .dots span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.1}40%{opacity:1}}
+
+  /* ── STATUS BADGE ── */
+  .sbadge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+  .s-pending{background:rgba(90,122,154,.18);color:var(--muted);}
+  .s-in-progress{background:rgba(77,166,255,.15);color:var(--accent2);}
+  .s-completed{background:rgba(61,220,132,.15);color:var(--accent);}
+
+  /* ── LOADING ── */
+  .loading-bar{height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent));background-size:200%;animation:shimmer 1.5s infinite;border-radius:2px;}
+  @keyframes shimmer{0%{background-position:200%}100%{background-position:-200%}}
+
+  /* ── QUICK SUGGESTIONS ── */
+  .suggestions{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;}
+
+  /* ── MISC ── */
+  .divider{height:1px;background:var(--border);margin:16px 0;}
+  .text-muted{color:var(--muted);}
+  .text-accent{color:var(--accent);}
+  .empty-state{text-align:center;padding:48px;color:var(--muted);}
+  .empty-icon{font-size:44px;margin-bottom:12px;}
+  .empty-title{font-family:var(--font-d);font-size:18px;font-weight:700;margin-bottom:6px;color:var(--text);}
+  .flex-sb{display:flex;justify-content:space-between;align-items:center;}
+  .flex-row{display:flex;align-items:center;gap:10px;}
+  .mt8{margin-top:8px;} .mt12{margin-top:12px;} .mt16{margin-top:16px;} .mt20{margin-top:20px;}
+  .mb8{margin-bottom:8px;} .mb16{margin-bottom:16px;} .mb20{margin-bottom:20px;}
+  input[type=range]{width:100%;accent-color:var(--accent);}
+
+  /* coach card fills height */
+  #page-coach .card{display:flex;flex-direction:column;height:calc(100vh - 170px);}
+  #page-coach .chat-area{flex:1;max-height:none;}
+
+  @media(max-width:900px){
+    :root{--sidebar:0px;}
+    #sidebar{transform:translateX(-100%);}
+    #main{margin-left:0;}
+    .stat-grid{grid-template-columns:1fr 1fr;}
+    .g2,.g3{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+<aside id="sidebar">
+  <div class="logo-wrap">
+    <div class="logo">🌿 FORAGE</div>
+    <div class="logo-tagline">AI Study Planner</div>
+  </div>
+  <nav id="nav">
+    <div class="nav-item active" data-page="dashboard">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" data-page="schedule">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      AI Schedule
+    </div>
+    <div class="nav-item" data-page="tasks">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Tasks
+    </div>
+    <div class="nav-item" data-page="tracker">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Tracker
+    </div>
+    <div class="nav-item" data-page="analytics">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Analytics
+    </div>
+    <div class="nav-item" data-page="reminders">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Reminders
+      <span class="nbadge" id="badge-count">2</span>
+    </div>
+    <div class="nav-item" data-page="coach">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-1.07-4.8A3 3 0 0 1 3.5 9c0-.18.01-.35.03-.52A3 3 0 0 1 6 3.5a2.5 2.5 0 0 1 3.5-1.5z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 1.07-4.8A3 3 0 0 0 20.5 9c0-.18-.01-.35-.03-.52A3 3 0 0 0 18 3.5a2.5 2.5 0 0 0-3.5-1.5z"/></svg>
+      AI Coach
+    </div>
+  </nav>
+  <div class="streak-box">
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+      <span>🔥</span><span style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:1px;">STUDY STREAK</span>
+    </div>
+    <div class="streak-num">5</div>
+    <div class="streak-lbl">days in a row</div>
+  </div>
+</aside>
+
+<!-- ═══════════════════ MAIN ═══════════════════ -->
+<div id="main">
+  <header class="topbar">
+    <div class="page-title" id="page-title">Dashboard</div>
+    <div class="topbar-right">
+      <div class="topbar-date" id="topbar-date"></div>
+      <div class="avatar">S</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ─── DASHBOARD ─── -->
+    <div class="page active" id="page-dashboard">
+      <div class="stat-grid">
+        <div class="stat-card sc-g"><div class="stat-ico">⏱</div><div class="stat-val" style="color:var(--accent)" id="s-hours">6.3h</div><div class="stat-lbl">Total Study Time</div></div>
+        <div class="stat-card sc-b"><div class="stat-ico">🎯</div><div class="stat-val" style="color:var(--accent2)" id="s-focus">78%</div><div class="stat-lbl">Avg Focus Score</div></div>
+        <div class="stat-card sc-y"><div class="stat-ico">✅</div><div class="stat-val" style="color:var(--accent3)" id="s-tasks">1/5</div><div class="stat-lbl">Tasks Completed</div></div>
+        <div class="stat-card sc-r"><div class="stat-ico">🔥</div><div class="stat-val" style="color:var(--danger)" id="s-overdue">1</div><div class="stat-lbl">Overdue Tasks</div></div>
+      </div>
+      <div class="g2 mb20">
+        <div class="card">
+          <div class="card-title">Weekly Study Hours</div>
+          <div class="chart-wrap" id="chart-weekly"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Subject Distribution</div>
+          <div id="subject-dist"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Upcoming Deadlines</div>
+        <div id="dash-tasks"></div>
+      </div>
+    </div>
+
+    <!-- ─── AI SCHEDULE ─── -->
+    <div class="page" id="page-schedule">
+      <div class="card mb20">
+        <div class="card-title">Configure Your AI Schedule</div>
+        <div class="g2" style="gap:12px;">
+          <div class="field" style="margin-bottom:0"><label class="lbl">Subjects</label><input class="inp" id="sch-subjects" value="Mathematics, Physics, English, History"/></div>
+          <div class="field" style="margin-bottom:0"><label class="lbl">Preferred Time</label>
+            <select class="inp" id="sch-time"><option>Morning (9AM–12PM)</option><option>Afternoon (1PM–5PM)</option><option>Evening (6PM–10PM)</option><option>Mixed</option></select>
+          </div>
+          <div class="field" style="margin-bottom:0"><label class="lbl">Hours Per Day</label><input class="inp" type="number" id="sch-hours" value="4" min="1" max="12"/></div>
+          <div class="field" style="margin-bottom:0"><label class="lbl">Days to Plan</label>
+            <select class="inp" id="sch-days"><option value="3">3 Days</option><option value="5" selected>5 Days</option><option value="7">1 Week</option></select>
+          </div>
+        </div>
+        <button class="btn btn-p mt16" onclick="generateSchedule()" id="btn-gen-sch">🧠 Generate with AI</button>
+      </div>
+      <div id="sch-day-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;"></div>
+      <div id="sch-output">
+        <div class="empty-state"><div class="empty-icon">🗓️</div><div class="empty-title">No Schedule Yet</div><div style="font-size:14px;">Configure above and let AI build your perfect plan</div></div>
+      </div>
+    </div>
+
+    <!-- ─── TASKS ─── -->
+    <div class="page" id="page-tasks">
+      <div class="flex-sb mb20">
+        <div id="task-filters" style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button class="btn btn-p" style="font-size:12px;padding:7px 14px;" onclick="filterTasks('all',this)">All</button>
+          <button class="btn btn-g" style="font-size:12px;padding:7px 14px;" onclick="filterTasks('pending',this)">Pending</button>
+          <button class="btn btn-g" style="font-size:12px;padding:7px 14px;" onclick="filterTasks('in-progress',this)">In Progress</button>
+          <button class="btn btn-g" style="font-size:12px;padding:7px 14px;" onclick="filterTasks('completed',this)">Completed</button>
+          <button class="btn btn-g" style="font-size:12px;padding:7px 14px;" onclick="filterTasks('high',this)">🔴 High Priority</button>
+        </div>
+        <button class="btn btn-p" onclick="openModal('modal-task')">+ Add Task</button>
+      </div>
+      <div class="card"><div id="task-list"></div></div>
+    </div>
+
+    <!-- ─── TRACKER ─── -->
+    <div class="page" id="page-tracker">
+      <div class="g2 mb20">
+        <div class="card" style="text-align:center;">
+          <div class="card-title">Focus Timer</div>
+          <div class="timer-disp" id="timer-display">00:00:00</div>
+          <div class="timer-sub" id="timer-sub">Ready to focus</div>
+          <div class="field mt16"><label class="lbl">Subject</label>
+            <select class="inp" id="timer-subject">
+              <option>Mathematics</option><option>Physics</option><option>English</option>
+              <option>History</option><option>Chemistry</option><option>Biology</option><option>Computer Science</option>
+            </select>
+          </div>
+          <div id="timer-extras" style="display:none;">
+            <div class="field"><label class="lbl">Focus Score: <span id="focus-val">80</span>%</label>
+              <input type="range" min="10" max="100" value="80" oninput="document.getElementById('focus-val').textContent=this.value" id="focus-slider"/>
+            </div>
+            <div class="field"><textarea class="inp" id="session-notes" placeholder="Session notes..." style="height:60px;"></textarea></div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;margin-top:8px;">
+            <button class="btn btn-p" id="btn-timer-start" onclick="startTimer()">▶ Start Session</button>
+            <button class="btn btn-d" id="btn-timer-stop" style="display:none;" onclick="stopTimer()">⬛ End Session</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Session Stats</div>
+          <div class="g2" style="gap:12px;" id="session-stats"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Recent Sessions</div>
+        <div id="session-list"></div>
+      </div>
+    </div>
+
+    <!-- ─── ANALYTICS ─── -->
+    <div class="page" id="page-analytics">
+      <div class="stat-grid mb20" id="analytics-stats"></div>
+      <div class="g2 mb20">
+        <div class="card">
+          <div class="card-title">Daily Study Minutes</div>
+          <div class="chart-wrap" id="chart-daily"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Focus Score Trend</div>
+          <div class="chart-wrap" id="chart-focus"></div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <div class="card-title">Time by Subject</div>
+          <div id="time-by-subject"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Task Completion Breakdown</div>
+          <div id="task-breakdown"></div>
+          <div class="divider"></div>
+          <button class="btn btn-a" style="width:100%;" onclick="getInsight()">✨ Get AI Performance Insight</button>
+          <div id="insight-box" style="display:none;margin-top:14px;padding:14px;background:rgba(61,220,132,.07);border:1px solid rgba(61,220,132,.2);border-radius:12px;font-size:13px;line-height:1.75;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── REMINDERS ─── -->
+    <div class="page" id="page-reminders">
+      <div class="g2">
+        <div>
+          <div class="flex-sb mb16">
+            <div>
+              <div style="font-family:var(--font-d);font-size:18px;font-weight:800;">Notifications</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="unread-count">2 unread</div>
+            </div>
+            <button class="btn btn-p" onclick="openModal('modal-reminder')">+ Add Reminder</button>
+          </div>
+          <div id="notif-list"></div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-d);font-size:18px;font-weight:800;margin-bottom:16px;">Urgent Deadlines</div>
+          <div id="urgent-deadlines"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── COACH ─── -->
+    <div class="page" id="page-coach">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+          <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:22px;">🌿</div>
+          <div>
+            <div style="font-family:var(--font-d);font-weight:800;font-size:16px;">FORAGE AI Coach</div>
+            <div style="font-size:12px;color:var(--accent);">● Online · Personalized to your progress</div>
+          </div>
+        </div>
+        <div class="chat-area" id="chat-area"></div>
+        <div class="suggestions" id="chat-suggestions"></div>
+        <div style="display:flex;gap:10px;">
+          <input class="inp" id="chat-input" placeholder="Ask anything about studying, productivity, or your progress..." onkeydown="if(event.key==='Enter')sendChat()"/>
+          <button class="btn btn-p" onclick="sendChat()" style="padding:10px 16px;">➤</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ═══════════════════ MODALS ═══════════════════ -->
+<div class="modal-overlay" id="modal-task" onclick="if(event.target===this)closeModal('modal-task')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add New Task</div>
+      <button class="btn btn-g" style="padding:6px 10px;" onclick="closeModal('modal-task')">✕</button>
+    </div>
+    <div class="field"><label class="lbl">Task Title</label><input class="inp" id="t-title" placeholder="e.g. Review Chapter 5"/></div>
+    <div class="field"><label class="lbl">Subject</label><input class="inp" id="t-subject" placeholder="e.g. Mathematics"/></div>
+    <div class="field"><label class="lbl">Deadline</label><input class="inp" type="date" id="t-deadline"/></div>
+    <div class="field"><label class="lbl">Estimated Hours</label><input class="inp" type="number" id="t-hours" value="2" min="0.5" step="0.5"/></div>
+    <div class="field"><label class="lbl">Priority</label>
+      <select class="inp" id="t-priority"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select>
+    </div>
+    <div class="field"><label class="lbl">Tags (comma-separated)</label><input class="inp" id="t-tags" placeholder="exam-prep, review"/></div>
+    <button class="btn btn-p" style="width:100%;" onclick="addTask()">Create Task</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-reminder" onclick="if(event.target===this)closeModal('modal-reminder')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Reminder</div>
+      <button class="btn btn-g" style="padding:6px 10px;" onclick="closeModal('modal-reminder')">✕</button>
+    </div>
+    <div class="field"><label class="lbl">Message</label><input class="inp" id="r-msg" placeholder="Reminder message..."/></div>
+    <div class="field"><label class="lbl">Date & Time</label><input class="inp" type="datetime-local" id="r-time"/></div>
+    <div class="field"><label class="lbl">Type</label>
+      <select class="inp" id="r-type"><option value="reminder">General Reminder</option><option value="deadline">Deadline Alert</option><option value="session">Study Session</option><option value="break">Break Reminder</option></select>
+    </div>
+    <button class="btn btn-p" style="width:100%;" onclick="addReminder()">Create Reminder</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ JS ═══════════════════ -->
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const SUBJECT_COLORS = ["#6c5ce7","#00b894","#e17055","#4da6ff","#a29bfe","#fd79a8","#55efc4","#f5a623"];
+const PRIORITY_COLORS = {high:"#ff5668",medium:"#f5a623",low:"#3ddc84"};
+
+let tasks = [
+  {id:"t1",title:"Review Calculus Chapter 5",subject:"Mathematics",deadline:dayOffset(2),priority:"high",status:"in-progress",estimatedHours:3,completedHours:1,tags:["calculus","exam-prep"]},
+  {id:"t2",title:"Write Essay Draft – Literature",subject:"English",deadline:dayOffset(4),priority:"medium",status:"pending",estimatedHours:5,completedHours:0,tags:["writing","draft"]},
+  {id:"t3",title:"Physics Lab Report",subject:"Physics",deadline:dayOffset(1),priority:"high",status:"pending",estimatedHours:2,completedHours:0,tags:["lab","report"]},
+  {id:"t4",title:"History Reading Ch.8–10",subject:"History",deadline:dayOffset(6),priority:"low",status:"pending",estimatedHours:4,completedHours:0,tags:["reading"]},
+  {id:"t5",title:"Chemistry Problem Set",subject:"Chemistry",deadline:dayOffset(3),priority:"medium",status:"completed",estimatedHours:2,completedHours:2,tags:["problems"]},
+];
+
+let sessions = [
+  {id:"s1",subject:"Mathematics",date:dayOffset(-1),duration:90,focusScore:85,notes:"Covered derivatives"},
+  {id:"s2",subject:"Physics",date:dayOffset(-2),duration:60,focusScore:72,notes:"Newton's laws review"},
+  {id:"s3",subject:"English",date:dayOffset(-3),duration:45,focusScore:90,notes:"Essay outline"},
+  {id:"s4",subject:"Mathematics",date:dayOffset(-4),duration:120,focusScore:78,notes:"Problem sets 1–20"},
+  {id:"s5",subject:"History",date:dayOffset(-5),duration:75,focusScore:65,notes:"WWI causes"},
+  {id:"s6",subject:"Chemistry",date:new Date().toISOString(),duration:50,focusScore:88,notes:"Periodic table review"},
+];
+
+let reminders = [
+  {id:"r1",message:"Physics Lab Report due tomorrow!",time:new Date(Date.now()+3600000).toISOString(),type:"deadline",isRead:false},
+  {id:"r2",message:"Study session: Mathematics at 3:00 PM",time:new Date(Date.now()+7200000).toISOString(),type:"session",isRead:false},
+  {id:"r3",message:"Weekly review: Great Calculus progress! 🎉",time:new Date(Date.now()+86400000).toISOString(),type:"achievement",isRead:true},
+  {id:"r4",message:"Pomodoro: Take a 5-minute break",time:new Date(Date.now()-1800000).toISOString(),type:"break",isRead:true},
+];
+
+let schedule = null;
+let selectedDay = 0;
+let taskFilter = "all";
+let timerInterval = null;
+let timerSeconds = 0;
+let timerRunning = false;
+let chatMessages = [{role:"ai",text:"Hey! I'm FORAGE, your AI study coach 🌿 I can help with study strategies, time management, motivation, and more. What's on your mind?"}];
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function dayOffset(d){const dt=new Date();dt.setDate(dt.getDate()+d);return dt.toISOString();}
+function daysUntil(s){return Math.ceil((new Date(s)-Date.now())/86400000);}
+function fmtDate(s){return new Date(s).toLocaleDateString("en-US",{month:"short",day:"numeric"});}
+function fmtTime(s){return new Date(s).toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});}
+function uid(){return Math.random().toString(36).slice(2);}
+function subjectColor(s){const list=["Mathematics","Physics","English","History","Chemistry","Biology","Computer Science"];const i=list.indexOf(s);return SUBJECT_COLORS[i>=0?i:Math.abs(s.split("").reduce((a,c)=>a+c.charCodeAt(0),0))%SUBJECT_COLORS.length];}
+function fmtTimer(s){return`${String(Math.floor(s/3600)).padStart(2,"0")}:${String(Math.floor((s%3600)/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;}
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────────
+const pageTitles={dashboard:"Dashboard",schedule:"AI Schedule Generator",tasks:"Task Manager",tracker:"Productivity Tracker",analytics:"Performance Analytics",reminders:"Reminders & Alerts",coach:"AI Study Coach"};
+document.querySelectorAll(".nav-item").forEach(el=>{
+  el.addEventListener("click",()=>{
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+    el.classList.add("active");
+    const p=el.dataset.page;
+    document.querySelectorAll(".page").forEach(pg=>pg.classList.remove("active"));
+    document.getElementById("page-"+p).classList.add("active");
+    document.getElementById("page-title").textContent=pageTitles[p];
+    renderPage(p);
+  });
+});
+
+document.getElementById("topbar-date").textContent=new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderPage(p){
+  if(p==="dashboard")renderDashboard();
+  if(p==="tasks")renderTasks();
+  if(p==="analytics")renderAnalytics();
+  if(p==="reminders")renderReminders();
+  if(p==="tracker")renderTracker();
+  if(p==="coach")renderCoach();
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  const totalMin=sessions.reduce((s,x)=>s+x.duration,0);
+  const avgFocus=sessions.length?Math.round(sessions.reduce((s,x)=>s+x.focusScore,0)/sessions.length):0;
+  const completed=tasks.filter(t=>t.status==="completed").length;
+  const overdue=tasks.filter(t=>daysUntil(t.deadline)<0&&t.status!=="completed").length;
+  document.getElementById("s-hours").textContent=`${Math.round(totalMin/60*10)/10}h`;
+  document.getElementById("s-focus").textContent=`${avgFocus}%`;
+  document.getElementById("s-tasks").textContent=`${completed}/${tasks.length}`;
+  document.getElementById("s-overdue").textContent=overdue;
+
+  // Weekly chart
+  const weekly=Array.from({length:7},(_,i)=>{
+    const day=new Date(Date.now()-(6-i)*86400000);
+    const ds=sessions.filter(s=>new Date(s.date).toDateString()===day.toDateString());
+    return{label:day.toLocaleDateString("en-US",{weekday:"short"}),min:ds.reduce((s,x)=>s+x.duration,0),today:i===6};
+  });
+  const maxM=Math.max(...weekly.map(d=>d.min),1);
+  document.getElementById("chart-weekly").innerHTML=weekly.map(d=>`
+    <div class="chart-col">
+      <div class="chart-val">${d.min?Math.round(d.min/60*10)/10+"h":""}</div>
+      <div class="chart-bar-el" style="height:${Math.max((d.min/maxM)*100,d.min?4:2)}px;background:${d.today?"var(--accent)":"var(--surface2)"};border:1px solid var(--border);"></div>
+      <div class="chart-col-lbl">${d.label}</div>
+    </div>`).join("");
+
+  // Subject dist
+  const subMap={};sessions.forEach(s=>{subMap[s.subject]=(subMap[s.subject]||0)+s.duration;});
+  const subs=Object.entries(subMap).sort((a,b)=>b[1]-a[1]);
+  document.getElementById("subject-dist").innerHTML=subs.slice(0,5).map((([s,m],i)=>`
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:13px;"><span>${s}</span><span style="color:var(--muted)">${Math.round(m/60*10)/10}h</span></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${(m/subs[0][1])*100}%;background:${subjectColor(s)};"></div></div>
+    </div>`)).join("");
+
+  // Dash tasks
+  const urgent=tasks.filter(t=>t.status!=="completed").sort((a,b)=>new Date(a.deadline)-new Date(b.deadline)).slice(0,4);
+  document.getElementById("dash-tasks").innerHTML=urgent.map(t=>`
+    <div class="task-item">
+      <div class="t-dot" style="background:${PRIORITY_COLORS[t.priority]}"></div>
+      <div class="t-info">
+        <div class="t-name">${t.title}</div>
+        <div class="t-meta">${t.subject} · Due ${fmtDate(t.deadline)}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="t-dead" style="color:${daysUntil(t.deadline)<=1?"var(--danger)":"var(--muted)"}">${daysUntil(t.deadline)<=0?"Overdue":daysUntil(t.deadline)+"d left"}</div>
+        <span class="sbadge s-${t.status.replace(" ","-")}">${t.status}</span>
+      </div>
+    </div>`).join("");
+}
+
+// ─── TASKS ────────────────────────────────────────────────────────────────────
+function renderTasks(){
+  const filtered=tasks.filter(t=>taskFilter==="all"||t.status===taskFilter||t.priority===taskFilter);
+  document.getElementById("task-list").innerHTML=filtered.length?filtered.map(t=>`
+    <div class="task-item" style="${t.status==="completed"?"opacity:.6":""}">
+      <div class="t-dot" style="background:${PRIORITY_COLORS[t.priority]}"></div>
+      <div class="t-info">
+        <div class="t-name" style="text-decoration:${t.status==="completed"?"line-through":"none"}">${t.title}</div>
+        <div class="t-meta">${t.subject} · Due ${fmtDate(t.deadline)} · ${t.estimatedHours}h est</div>
+        <div style="margin-top:4px;">${(t.tags||[]).map(tg=>`<span class="tag">${tg}</span>`).join("")}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+        <select class="inp" style="width:130px;padding:5px 10px;font-size:12px;" onchange="updateTaskStatus('${t.id}',this.value)">
+          <option value="pending"${t.status==="pending"?" selected":""}>Pending</option>
+          <option value="in-progress"${t.status==="in-progress"?" selected":""}>In Progress</option>
+          <option value="completed"${t.status==="completed"?" selected":""}>Completed</option>
+        </select>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:12px;font-weight:700;color:${daysUntil(t.deadline)<=1?"var(--danger)":"var(--muted)"}">${daysUntil(t.deadline)<=0?"Overdue!":daysUntil(t.deadline)+"d"}</span>
+          <button class="btn btn-d" style="padding:4px 9px;font-size:11px;" onclick="deleteTask('${t.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`).join(""):
+    `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">No tasks found</div></div>`;
+}
+
+function filterTasks(f,btn){
+  taskFilter=f;
+  document.querySelectorAll("#task-filters .btn").forEach(b=>{b.classList.remove("btn-p");b.classList.add("btn-g");});
+  btn.classList.add("btn-p");btn.classList.remove("btn-g");
+  renderTasks();
+}
+
+async function addTask(){
+  const title=document.getElementById("t-title").value.trim();
+  if(!title)return;
+  
+  const newTask = {
+    title,
+    subject: document.getElementById("t-subject").value || "General",
+    deadline: document.getElementById("t-deadline").value || dayOffset(7),
+    priority: document.getElementById("t-priority").value,
+    status: "pending",
+    estimatedHours: +document.getElementById("t-hours").value || 1,
+    completedHours: 0,
+    tags: document.getElementById("t-tags").value.split(",").map(s=>s.trim()).filter(Boolean)
+  };
+  
+  const res = await apiCall(`/tasks/${USER_ID}`, 'POST', newTask);
+  if (res?.success && res.task) {
+    tasks.push({...newTask, id: res.task.id});
+  }
+  
+  closeModal("modal-task");
+  ["t-title","t-subject","t-deadline","t-tags"].forEach(id=>document.getElementById(id).value="");
+  renderTasks();
+}
+
+async function updateTaskStatus(id,status){
+  const task = tasks.find(t => t.id === id);
+  if (task) {
+    task.status = status;
+    await apiCall(`/tasks/${USER_ID}/${id}`, 'PUT', {status});
+    renderTasks();
+  }
+}
+
+async function deleteTask(id){
+  await apiCall(`/tasks/${USER_ID}/${id}`, 'DELETE');
+  tasks = tasks.filter(t => t.id !== id);
+  renderTasks();
+}
+function openModal(id){document.getElementById(id).classList.add("open");}
+function closeModal(id){document.getElementById(id).classList.remove("open");}
+
+// ─── AI SCHEDULE ──────────────────────────────────────────────────────────────
+async function generateSchedule(){
+  const btn=document.getElementById("btn-gen-sch");
+  btn.innerHTML='<span class="dots"><span>●</span><span>●</span><span>●</span></span> Generating...';btn.disabled=true;
+  const subjects=document.getElementById("sch-subjects").value.split(",").map(s=>s.trim()).filter(Boolean);
+  const hours=+document.getElementById("sch-hours").value||4;
+  const days=+document.getElementById("sch-days").value||7;
+
+  try{
+    const res = await apiCall(`/schedule/generate`, 'POST', {
+      userId: USER_ID,
+      subjects,
+      hoursPerDay: hours,
+      examDate: dayOffset(days),
+      learningStyle: "Spaced Repetition & Pomodoro",
+      goals: "Complete pending tasks and master new concepts"
+    });
+    
+    if (res?.success && res.schedule?.weeklySchedule) {
+      schedule = Object.entries(res.schedule.weeklySchedule).map((day, i) => ({
+        day: day[0],
+        date: new Date().toISOString().split("T")[0],
+        blocks: (day[1]||[]).map(b => ({
+          startTime: b.time.split("-")[0]?.trim() || "09:00",
+          endTime: b.time.split("-")[1]?.trim() || "10:00",
+          subject: b.subject,
+          activity: b.topic,
+          type: "study",
+          priority: b.priority
+        }))
+      }));
+      selectedDay = 0;
+      renderSchedule();
+    }
+  }catch(e){
+    console.error(e);
+    document.getElementById("sch-output").innerHTML=`<div class="card" style="color:var(--danger);text-align:center;padding:24px;">Failed to generate schedule. Please try again.</div>`;
+  }
+  btn.innerHTML="🧠 Generate with AI";btn.disabled=false;
+}
+
+function renderSchedule(){
+  if(!schedule)return;
+  const typeColors={study:"#3ddc84",review:"#4da6ff",practice:"#f5a623",break:"#5a7a9a"};
+  document.getElementById("sch-day-tabs").innerHTML=schedule.map((day,i)=>`
+    <button class="btn ${i===selectedDay?"btn-p":"btn-g"}" style="font-size:12px;padding:8px 14px;" onclick="selectDay(${i})">${day.day}</button>`).join("");
+  const day=schedule[selectedDay];
+  document.getElementById("sch-output").innerHTML=`
+    <div class="card">
+      <div class="card-title">${day.day} — ${day.date}</div>
+      ${(day.blocks||[]).map(b=>`
+        <div class="sched-block" style="background:${typeColors[b.type]||"#3ddc84"}18;border-color:${typeColors[b.type]||"#3ddc84"};">
+          <div class="sched-time">${b.startTime} – ${b.endTime}</div>
+          <div class="sched-act">${b.activity}</div>
+          <div class="sched-subj" style="color:${typeColors[b.type]||"#3ddc84"}">${b.subject} · ${b.type}</div>
+        </div>`).join("")}
+    </div>`;
+}
+
+function selectDay(i){selectedDay=i;renderSchedule();}
+
+// ─── TRACKER ──────────────────────────────────────────────────────────────────
+function renderTracker(){
+  const totalMin=sessions.reduce((s,x)=>s+x.duration,0);
+  const avgFocus=sessions.length?Math.round(sessions.reduce((s,x)=>s+x.focusScore,0)/sessions.length):0;
+  const avgLen=sessions.length?Math.round(totalMin/sessions.length):0;
+  document.getElementById("session-stats").innerHTML=[
+    {val:sessions.length,lbl:"Total Sessions"},{val:`${Math.round(totalMin/60*10)/10}h`,lbl:"Total Hours"},
+    {val:`${avgFocus}%`,lbl:"Avg Focus Score"},{val:`${avgLen}m`,lbl:"Avg Session Length"},
+  ].map(s=>`<div style="background:var(--surface2);border-radius:12px;padding:14px 16px;border:1px solid var(--border);">
+    <div style="font-family:var(--font-d);font-size:26px;font-weight:800;">${s.val}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:2px;">${s.lbl}</div></div>`).join("");
+  renderSessions();
+}
+
+function renderSessions(){
+  document.getElementById("session-list").innerHTML=sessions.slice(-6).reverse().map(s=>`
+    <div class="task-item">
+      <div class="t-dot" style="background:${subjectColor(s.subject)}"></div>
+      <div class="t-info">
+        <div class="t-name">${s.subject}</div>
+        <div class="t-meta">${fmtDate(s.date)} · ${s.duration} minutes${s.notes?` · ${s.notes}`:""}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-family:var(--font-d);font-weight:800;font-size:20px;color:${s.focusScore>=80?"var(--accent)":s.focusScore>=60?"var(--accent3)":"var(--danger)"}">${s.focusScore}%</div>
+        <div style="font-size:11px;color:var(--muted);">focus</div>
+      </div>
+    </div>`).join("");
+}
+
+function startTimer(){
+  timerRunning=true;
+  document.getElementById("btn-timer-start").style.display="none";
+  document.getElementById("btn-timer-stop").style.display="inline-flex";
+  document.getElementById("timer-subject").disabled=true;
+  document.getElementById("timer-extras").style.display="block";
+  document.getElementById("timer-sub").textContent="Session in progress...";
+  document.getElementById("timer-display").style.color="var(--accent)";
+  timerInterval=setInterval(()=>{timerSeconds++;document.getElementById("timer-display").textContent=fmtTimer(timerSeconds);},1000);
+}
+
+async function stopTimer(){
+  clearInterval(timerInterval);timerRunning=false;
+  if(timerSeconds > 60){
+    const newSession = {
+      subject: document.getElementById("timer-subject").value,
+      duration: Math.round(timerSeconds/60),
+      focusScore: +document.getElementById("focus-slider").value,
+      notes: document.getElementById("session-notes").value
+    };
+    
+    // Start session
+    const startRes = await apiCall(`/sessions/${USER_ID}/start`, 'POST', {
+      subject: newSession.subject
+    });
+    
+    if (startRes?.success && startRes.session?.id) {
+      // End session
+      await apiCall(`/sessions/${USER_ID}/${startRes.session.id}/end`, 'PUT', {
+        focusScore: newSession.focusScore,
+        distractions: 0,
+        notes: newSession.notes
+      });
+    }
+    
+    sessions.push({id: uid(), ...newSession, date: new Date().toISOString()});
+  }
+  
+  timerSeconds=0;
+  document.getElementById("timer-display").textContent="00:00:00";
+  document.getElementById("timer-display").style.color="var(--text)";
+  document.getElementById("btn-timer-start").style.display="inline-flex";
+  document.getElementById("btn-timer-stop").style.display="none";
+  document.getElementById("timer-subject").disabled=false;
+  document.getElementById("timer-extras").style.display="none";
+  document.getElementById("timer-sub").textContent="Session saved!";
+  document.getElementById("session-notes").value="";
+  renderTracker();
+  setTimeout(()=>{document.getElementById("timer-sub").textContent="Ready to focus";},2000);
+}
+
+// ─── ANALYTICS ────────────────────────────────────────────────────────────────
+function renderAnalytics(){
+  const totalMin=sessions.reduce((s,x)=>s+x.duration,0);
+  const avgFocus=sessions.length?Math.round(sessions.reduce((s,x)=>s+x.focusScore,0)/sessions.length):0;
+  const completed=tasks.filter(t=>t.status==="completed").length;
+  document.getElementById("analytics-stats").innerHTML=[
+    {val:sessions.length,lbl:"Total Sessions",c:"var(--accent)"},{val:`${Math.round(totalMin/60*10)/10}h`,lbl:"Total Hours",c:"var(--accent2)"},
+    {val:`${avgFocus}%`,lbl:"Avg Focus Score",c:"var(--accent3)"},{val:"🔥 5",lbl:"Day Streak",c:"var(--danger)"},
+  ].map(s=>`<div class="card" style="text-align:center;">
+    <div style="font-family:var(--font-d);font-size:34px;font-weight:800;color:${s.c}">${s.val}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px;">${s.lbl}</div></div>`).join("");
+
+  // Daily minutes chart
+  const weekly=Array.from({length:7},(_,i)=>{
+    const day=new Date(Date.now()-(6-i)*86400000);
+    const ds=sessions.filter(s=>new Date(s.date).toDateString()===day.toDateString());
+    return{label:day.toLocaleDateString("en-US",{weekday:"short"}),min:ds.reduce((s,x)=>s+x.duration,0),focus:ds.length?Math.round(ds.reduce((s,x)=>s+x.focusScore,0)/ds.length):0};
+  });
+  const maxM=Math.max(...weekly.map(d=>d.min),1);
+  document.getElementById("chart-daily").innerHTML=weekly.map(d=>`
+    <div class="chart-col">
+      <div class="chart-val" style="color:var(--accent2)">${d.min?d.min+"m":""}</div>
+      <div class="chart-bar-el" style="height:${Math.max((d.min/maxM)*108,d.min?4:2)}px;background:linear-gradient(to top,var(--accent),var(--accent2));opacity:${d.min?".85":".15"};"></div>
+      <div class="chart-col-lbl">${d.label}</div>
+    </div>`).join("");
+
+  document.getElementById("chart-focus").innerHTML=weekly.map(d=>`
+    <div class="chart-col">
+      <div class="chart-val" style="color:${d.focus>=80?"var(--accent)":d.focus>=60?"var(--accent3)":"var(--danger)"}">${d.focus?d.focus+"%":""}</div>
+      <div class="chart-bar-el" style="height:${Math.max((d.focus/100)*108,d.focus?4:2)}px;background:${d.focus>=80?"var(--accent)":d.focus>=60?"var(--accent3)":"var(--danger)"};opacity:${d.focus?".8":".15"};"></div>
+      <div class="chart-col-lbl">${d.label}</div>
+    </div>`).join("");
+
+  // Subject time
+  const subMap={};sessions.forEach(s=>{subMap[s.subject]=(subMap[s.subject]||0)+s.duration;});
+  const subs=Object.entries(subMap).sort((a,b)=>b[1]-a[1]);
+  const tot=subs.reduce((s,[,m])=>s+m,0);
+  document.getElementById("time-by-subject").innerHTML=subs.map(([s,m],i)=>`
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:13px;">
+        <div style="display:flex;align-items:center;gap:8px;"><div style="width:10px;height:10px;border-radius:50%;background:${subjectColor(s)}"></div>${s}</div>
+        <span style="color:var(--muted)">${Math.round(m/60*10)/10}h (${Math.round(m/tot*100)}%)</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${(m/tot)*100}%;background:${subjectColor(s)};"></div></div>
+    </div>`).join("");
+
+  // Task breakdown
+  document.getElementById("task-breakdown").innerHTML=[["completed","var(--accent)"],["in-progress","var(--accent2)"],["pending","var(--muted)"]].map(([status,color])=>{
+    const count=tasks.filter(t=>t.status===status).length;
+    return`<div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:13px;"><span style="text-transform:capitalize;">${status.replace("-"," ")}</span><span style="color:var(--muted)">${count} tasks</span></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${tasks.length?(count/tasks.length)*100:0}%;background:${color};"></div></div>
+    </div>`;}).join("");
+}
+
+async function getInsight(){
+  const btn=event.target;btn.innerHTML='<span class="dots"><span>●</span><span>●</span><span>●</span></span>';btn.disabled=true;
+  const subMap={};sessions.forEach(s=>{subMap[s.subject]=(subMap[s.subject]||0)+s.duration;});
+  const topSubs=Object.entries(subMap).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([s,m])=>`${s}(${Math.round(m/60)}h)`).join(", ");
+  const avgF=sessions.length?Math.round(sessions.reduce((s,x)=>s+x.focusScore,0)/sessions.length):0;
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:400,system:"You are FORAGE, a warm insightful AI study coach. Give specific, actionable insights in 3–4 short sentences. Be encouraging and data-driven.",messages:[{role:"user",content:`Analyze this student's data and give a personalized performance insight: Sessions this week: ${sessions.filter(s=>daysUntil(s.date)>-7).length}. Avg focus: ${avgF}%. Pending tasks: ${tasks.filter(t=>t.status==="pending").length}. Urgent: ${tasks.filter(t=>daysUntil(t.deadline)<=2&&t.status!=="completed").length}. Total study: ${Math.round(sessions.reduce((s,x)=>s+x.duration,0)/60*10)/10}h. Top subjects: ${topSubs}`}]})});
+    const data=await res.json();
+    const box=document.getElementById("insight-box");
+    box.style.display="block";
+    box.innerHTML=`<div class="ai-tag">🌿 FORAGE INSIGHT</div>${data.content[0].text}`;
+  }catch(e){}
+  btn.innerHTML="✨ Get AI Performance Insight";btn.disabled=false;
+}
+
+// ─── REMINDERS ────────────────────────────────────────────────────────────────
+function renderReminders(){
+  const unread=reminders.filter(r=>!r.isRead).length;
+  document.getElementById("unread-count").textContent=`${unread} unread`;
+  document.getElementById("badge-count").textContent=unread;
+  document.getElementById("badge-count").style.display=unread?"":"none";
+  const typeColors={deadline:"var(--danger)",session:"var(--accent2)",achievement:"var(--accent)",reminder:"var(--accent3)",break:"var(--muted)"};
+  const typeIcons={deadline:"⏰",session:"📅",achievement:"⭐",reminder:"🔔",break:"☕"};
+  document.getElementById("notif-list").innerHTML=reminders.map(r=>`
+    <div class="notif-item ${r.isRead?"":"unread"}" onclick="markRead('${r.id}')">
+      <div style="color:${typeColors[r.type]};font-size:18px;margin-top:1px;">${typeIcons[r.type]}</div>
+      <div style="flex:1;">
+        <div style="font-size:14px;font-weight:${r.isRead?400:600};">${r.message}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">${fmtTime(r.time)}</div>
+      </div>
+      ${!r.isRead?`<div class="notif-dot"></div>`:""}
+    </div>`).join("");
+
+  const urgent=tasks.filter(t=>t.status!=="completed"&&daysUntil(t.deadline)<=3).sort((a,b)=>new Date(a.deadline)-new Date(b.deadline));
+  document.getElementById("urgent-deadlines").innerHTML=urgent.length?urgent.map(t=>`
+    <div class="card mb8" style="border-color:${daysUntil(t.deadline)<=1?"rgba(255,86,104,.4)":"var(--border)"}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div style="font-weight:600;font-size:14px;">${t.title}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">${t.subject}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-family:var(--font-d);font-weight:800;font-size:20px;color:${daysUntil(t.deadline)<=1?"var(--danger)":"var(--accent3)"}">${daysUntil(t.deadline)<=0?"OVERDUE":daysUntil(t.deadline)+"d"}</div>
+          <div style="font-size:11px;color:var(--muted);">${fmtDate(t.deadline)}</div>
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;"><span>Progress</span><span>${t.completedHours}h / ${t.estimatedHours}h</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${Math.min((t.completedHours/t.estimatedHours)*100,100)}%;background:var(--accent);"></div></div>
+      </div>
+    </div>`).join(""):
+    `<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-title">All clear!</div><div style="font-size:14px;">No urgent deadlines.</div></div>`;
+}
+
+function markRead(id){reminders=reminders.map(r=>r.id===id?{...r,isRead:true}:r);renderReminders();}
+
+function addReminder(){
+  const msg=document.getElementById("r-msg").value.trim();if(!msg)return;
+  reminders.push({id:uid(),message:msg,time:document.getElementById("r-time").value||new Date().toISOString(),type:document.getElementById("r-type").value,isRead:false});
+  closeModal("modal-reminder");document.getElementById("r-msg").value="";
+  renderReminders();
+}
+
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+const API_BASE = 'http://localhost:5000/api';
+const USER_ID = 'user_' + Date.now(); // Generate unique user ID
+
+// ─── API HELPERS ──────────────────────────────────────────────────────────────
+async function apiCall(endpoint, method = 'GET', body = null) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  
+  try {
+    const res = await fetch(`${API_BASE}${endpoint}`, opts);
+    if (!res.ok) throw new Error(`API Error: ${res.status}`);
+    return await res.json();
+  } catch (e) {
+    console.error('API call failed:', e);
+    return null;
+  }
+}
+
+// ─── LOAD DATA FROM BACKEND ───────────────────────────────────────────────────
+async function loadDataFromBackend() {
+  // Load tasks
+  const tasksRes = await apiCall(`/tasks/${USER_ID}`);
+  if (tasksRes?.success && tasksRes.tasks) {
+    tasks = tasksRes.tasks.map(t => ({
+      ...t,
+      deadline: new Date(t.deadline),
+      date: t.date ? new Date(t.date) : new Date()
+    }));
+  }
+  
+  // Load sessions
+  const sessionsRes = await apiCall(`/sessions/${USER_ID}`);
+  if (sessionsRes?.success && sessionsRes.sessions) {
+    sessions = sessionsRes.sessions.map(s => ({
+      ...s,
+      date: s.startTime ? new Date(s.startTime) : new Date()
+    }));
+  }
+  
+  // Load reminders
+  const remindersRes = await apiCall(`/reminders/${USER_ID}`);
+  if (remindersRes?.success && remindersRes.reminders) {
+    reminders = remindersRes.reminders;
+  }
+  
+  renderDashboard();
+}
+
+// ─── SYNC TASK TO BACKEND ─────────────────────────────────────────────────────
+async function syncTask(task) {
+  if (task.id && task.id.includes('.')) {
+    // Existing task - update it
+    await apiCall(`/tasks/${USER_ID}/${task.id}`, 'PUT', task);
+  } else {
+    // New task - create it
+    const res = await apiCall(`/tasks/${USER_ID}`, 'POST', task);
+    if (res?.success && res.task?.id) task.id = res.task.id;
+  }
+}
+
+// ─── SYNC SESSION TO BACKEND ───────────────────────────────────────────────────
+async function syncSession(session) {
+  if (session.id && !session.endTime) {
+    // Active session - start it
+    await apiCall(`/sessions/${USER_ID}/start`, 'POST', {
+      subject: session.subject,
+      taskId: session.taskId
+    });
+  } else if (session.id && session.endTime) {
+    // Ended session - update it
+    await apiCall(`/sessions/${USER_ID}/${session.id}/end`, 'PUT', {
+      focusScore: session.focusScore,
+      distractions: session.distractions,
+      notes: session.notes
+    });
+  }
+}
+
+// ─── AI COACH ────────────────────────────────────────────────────────────────
+const SUGGESTIONS=["How can I improve my focus?","Build a study plan for exams","I'm feeling overwhelmed","Tips for memorizing faster","How to manage my time better?"];
+
+function renderCoach(){
+  renderChat();
+  const area=document.getElementById("chat-suggestions");
+  if(chatMessages.length<=1){
+    area.innerHTML=SUGGESTIONS.map(s=>`<button class="btn btn-g" style="font-size:12px;padding:6px 12px;" onclick="quickSend('${s}')">${s}</button>`).join("");
+  } else {area.innerHTML="";}
+}
+
+function renderChat(){
+  const area=document.getElementById("chat-area");
+  area.innerHTML=chatMessages.map(m=>`
+    <div class="${m.role==="user"?"msg-u":"msg-ai"}">
+      ${m.role==="ai"?`<div class="ai-tag">🌿 FORAGE</div>`:""}
+      ${m.text}
+    </div>`).join("");
+  area.scrollTop=area.scrollHeight;
+}
+
+async function sendChat(){
+  const input=document.getElementById("chat-input");
+  const q=input.value.trim();if(!q)return;
+  input.value="";
+  document.getElementById("chat-suggestions").innerHTML="";
+  chatMessages.push({role:"user",text:q});
+  chatMessages.push({role:"ai",text:'<span class="dots"><span>●</span><span>●</span><span>●</span></span>'});
+  renderChat();
+  
+  try{
+    const res = await apiCall(`/chat/${USER_ID}`, 'POST', {
+      message: q,
+      history: chatMessages.slice(0, -2)
+    });
+    
+    if (res?.success) {
+      chatMessages[chatMessages.length-1] = {role:"ai", text: res.response};
+    } else {
+      chatMessages[chatMessages.length-1] = {role:"ai", text: "Sorry, I couldn't connect to the AI right now. Please try again! 🌿"};
+    }
+  }catch(e){
+    chatMessages[chatMessages.length-1]={role:"ai",text:"Sorry, I couldn't connect to the AI right now. Please try again! 🌿"};
+  }
+  renderChat();
+}
+
+function quickSend(txt){document.getElementById("chat-input").value=txt;sendChat();}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+loadDataFromBackend();
+</script>
+</body>
+</html>
